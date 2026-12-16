@@ -164,8 +164,6 @@ canvas{width:100%!important}
       <span id="badge" style="margin-left:auto;background:#ff444422;color:#ff4444;
         border-radius:8px;padding:1px 6px;font-size:.62rem;font-family:'Share Tech Mono',monospace">0</span>
     </div>
-    <div class="ni" id="ni-modelos" onclick="pg('modelos',this)">
-      <span class="ic">📐</span>Métricas del Modelo</div>
     <div class="ns" style="margin-top:6px">SOPORTE</div>
     <div class="ni" id="ni-recomendaciones" onclick="pg('recomendaciones',this)">
       <span class="ic">✨</span>Recomendaciones</div>
@@ -197,6 +195,7 @@ canvas{width:100%!important}
 const URL_BASE_API = (typeof window.NEMESIS_API_URL !== "undefined") ? window.NEMESIS_API_URL : "http://localhost:8000";
 // ── Estado global ──────────────────────────────────────────────────────────
 let ROL_USUARIO = null;
+let CONFIG_PUBLICA = {};   // qué ofrece este despliegue (captura de red, correo...)
 const C={criticas:0,advertencias:0,normales:0,total:0};
 let alertas=[], monitoreo=false, mTimer=null, pg_act='dashboard';
 let rrPolling=false, rrTimer=null, rrIndice=0, rrNormales=0, rrRevisar=0;
@@ -223,11 +222,10 @@ function pg(p,el){
 
 function render(p){
   const c=document.getElementById('cnt');
-  if(slaTimer){clearInterval(slaTimer);slaTimer=null;}
   if(p==='dashboard'){c.innerHTML=tDash();initC();}
   else if(p==='analizador')c.innerHTML=tAnaliz();
   else if(p==='alertas')c.innerHTML=tAlertas();
-  else if(p==='modelos'){c.innerHTML=tModelos();loadMetrics();loadSLA();slaTimer=setInterval(loadSLA,5000);}
+  else if(p==='modelos'){c.innerHTML=tModelos();loadMetrics();}
   else if(p==='redreal'){c.innerHTML=tRedReal();initRedReal();}
   else if(p==='recomendaciones'){c.innerHTML=tRec();initRec();}
   else if(p==='experimentos'){c.innerHTML=tExp();loadExp();}
@@ -333,7 +331,6 @@ function tAlertas(){
       <button class="tbtn" onclick="filtrar('todas')">Todas</button>
       <button class="tbtn t-d" onclick="filtrar('CRÍTICO')">Críticas</button>
       <button class="tbtn t-r" onclick="filtrar('ADVERTENCIA')">Advertencias</button>
-      <button class="tbtn" onclick="window.open(URL_BASE_API + '/api/alertas/reporte/csv?solo_anomalas=true', '_blank')" title="IP de origen y destino de cada conexión anómala capturada, para bloquear en el firewall">📄 Descargar reporte</button>
     </div>
     <div id="lista-al">${html}</div>
   </div>`;}
@@ -353,40 +350,6 @@ function tModelos(){return`
     <div class="kpi-lbl">ACCURACY</div>
     <div class="kpi-v" id="m-a">—</div><div class="kpi-s">Exactitud global</div></div>
 </div>
-
-<div class="panel" style="margin-bottom:14px">
-  <div class="ph"><span class="pt">📡 SLA DE DISPONIBILIDAD</span>
-    <span class="pb" id="sla-badge" style="background:#00ff8822;color:#00ff88;border:1px solid #00ff8844">Verificando…</span></div>
-  <p style="font-size:.8rem;color:var(--m);margin-bottom:14px">
-    Este indicador se consulta directo al backend (<code>/api/salud</code>), sin pasar por el
-    dashboard ni por una sesión iniciada: si esta pantalla deja de responder, el backend y el
-    motor de detección pueden seguir funcionando, y eso se puede comprobar desde aquí.
-  </p>
-  <div class="kpi-g">
-    <div class="kpi g" id="sla-k-estado"><div class="kpi-ico">🟢</div>
-      <div class="kpi-lbl">ESTADO DEL SERVICIO</div>
-      <div class="kpi-v" id="sla-estado" style="font-size:1.3rem">—</div>
-      <div class="kpi-s">Backend + motor de IA</div></div>
-    <div class="kpi b"><div class="kpi-ico">⏱️</div>
-      <div class="kpi-lbl">DISPONIBLE DESDE</div>
-      <div class="kpi-v" id="sla-uptime" style="font-size:1.3rem">—</div>
-      <div class="kpi-s">Tiempo sin interrupciones</div></div>
-    <div class="kpi g" id="sla-k-bd"><div class="kpi-ico">💾</div>
-      <div class="kpi-lbl">BASE DE DATOS</div>
-      <div class="kpi-v" id="sla-bd" style="font-size:1.3rem">—</div>
-      <div class="kpi-s">Persistencia de alertas</div></div>
-    <div class="kpi g" id="sla-k-mon"><div class="kpi-ico">📶</div>
-      <div class="kpi-lbl">MONITOREO DE RED</div>
-      <div class="kpi-v" id="sla-mon" style="font-size:1.3rem">—</div>
-      <div class="kpi-s">Captura en segundo plano</div></div>
-  </div>
-  <div id="sla-error" style="display:none;background:#1a0505;border:1px solid #ff444433;
-    border-radius:8px;padding:10px 14px;color:#ff8888;font-size:.8rem;margin-top:4px">
-    ⚠️ No se pudo contactar al backend en <code>/api/salud</code>. Esto es justamente lo que
-    este indicador está hecho para avisar: que el servicio no respondió en este momento.
-  </div>
-</div>
-
 <div class="g2">
   <div class="panel">
     <div class="ph"><span class="pt">🏗️ ARQUITECTURA MLP</span></div>
@@ -910,7 +873,7 @@ async function guardarApiKeyIA(){
 }
 
 function tUsuarios(){return`
-<div class="panel" style="margin-bottom:14px">
+<div class="panel" id="us-panel-correo" style="margin-bottom:14px">
   <div class="ph"><span class="pt">📧 CONFIGURACIÓN DE CORREO (Gmail)</span></div>
   <div id="us-email-estado" style="font-size:.82rem;color:var(--m)">Verificando...</div>
   <div id="us-email-form" style="display:none;margin-top:10px">
@@ -935,6 +898,9 @@ function tUsuarios(){return`
 
 <div class="panel" style="margin-bottom:14px">
   <div class="ph"><span class="pt">➕ INVITAR USUARIO</span></div>
+  <div id="us-inv-nota" style="display:none;font-size:.78rem;color:var(--m);margin-bottom:10px">
+    ℹ️ En esta instalación las invitaciones generan un enlace de activación para compartir
+    (el correo saliente no está disponible en la nube).</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
     <div style="flex:1;min-width:180px">
       <label style="display:block;font-size:.7rem;color:var(--m);margin-bottom:4px">CORREO REAL</label>
@@ -980,6 +946,14 @@ async function initUsuarios(){
 }
 
 async function cargarEstadoEmail(){
+  // Si este despliegue no puede enviar correo (SMTP bloqueado), no se ofrece configurarlo.
+  if(CONFIG_PUBLICA.correo_disponible === false){
+    const panel = document.getElementById('us-panel-correo');
+    if(panel) panel.style.display = 'none';
+    const nota = document.getElementById('us-inv-nota');
+    if(nota) nota.style.display = 'block';
+    return;
+  }
   try{
     const r = await fetch(`${URL_BASE_API}/api/usuarios/configuracion/correo/estado`, {credentials:'include'});
     const d = await r.json();
@@ -1649,40 +1623,6 @@ async function loadMetrics(){
   }catch{}
 }
 
-// ── SLA de disponibilidad (Sección 5.6) ─────────────────────────────────────
-let slaTimer=null;
-async function loadSLA(){
-  const badge=document.getElementById('sla-badge');
-  const err=document.getElementById('sla-error');
-  try{
-    const r=await fetch(`${URL_BASE_API}/api/salud`);
-    const d=await r.json();
-    const operativo=d.estado==='operativo';
-    if(badge){
-      badge.textContent=operativo?'● OPERATIVO':'● DEGRADADO';
-      badge.style.background=operativo?'#00ff8822':'#ff444422';
-      badge.style.color=operativo?'#00ff88':'#ff4444';
-      badge.style.border=operativo?'1px solid #00ff8844':'1px solid #ff444444';
-    }
-    document.getElementById('sla-estado').textContent=operativo?'OPERATIVO':'DEGRADADO';
-    const seg=d.activo_desde_segundos||0;
-    const h=Math.floor(seg/3600), m=Math.floor((seg%3600)/60), s=Math.floor(seg%60);
-    document.getElementById('sla-uptime').textContent=
-      h>0?`${h}h ${m}m`:(m>0?`${m}m ${s}s`:`${s}s`);
-    document.getElementById('sla-bd').textContent=d.base_de_datos_disponible?'Disponible':'No disponible';
-    document.getElementById('sla-mon').textContent=d.monitoreo_de_red_activo?'Activo':'Inactivo';
-    if(err)err.style.display='none';
-    [['sla-k-estado',operativo],['sla-k-bd',d.base_de_datos_disponible],['sla-k-mon',d.monitoreo_de_red_activo]]
-      .forEach(([id,ok])=>{const el=document.getElementById(id);if(el){el.classList.toggle('g',!!ok);el.classList.toggle('r',!ok);}});
-  }catch(e){
-    if(err)err.style.display='block';
-    const est=document.getElementById('sla-estado');
-    if(est)est.textContent='SIN RESPUESTA';
-    if(badge){badge.textContent='● SIN RESPUESTA';badge.style.background='#ff444422';
-      badge.style.color='#ff4444';badge.style.border='1px solid #ff444444';}
-  }
-}
-
 function arcMLP(){
   const L=[
     {n:'Entrada',d:'46 features NSL-KDD',c:'#1e3a5f'},
@@ -1812,8 +1752,21 @@ async function cargarSesionYArrancar(){
     return;
   }
 
+  // Qué ofrece ESTE despliegue: en la nube no hay captura de red real (el contenedor no puede capturar
+  // y solo vería su red interna). Si la consulta falla se asume disponible (la interfaz no se recorta).
+  let capturaDisponible = true;
+  try{
+    const c = await (await fetch(`${URL_BASE_API}/api/auth/config-publica`, {credentials:'include'})).json();
+    CONFIG_PUBLICA = c;
+    capturaDisponible = c.captura_red_disponible !== false;
+  }catch(e){}
+  if(!capturaDisponible){
+    const niRed = document.getElementById('ni-redreal');
+    if(niRed) niRed.style.display = 'none';
+  }
+
   render('dashboard');
-  iniciarPollingRR();
+  if(capturaDisponible) iniciarPollingRR();   // sin captura no hay nada que consultar cada pocos segundos
   if(ROL_USUARIO !== 'Administrador'){
     const niUsuarios = document.getElementById('ni-usuarios');
     if(niUsuarios) niUsuarios.style.display = 'none';
