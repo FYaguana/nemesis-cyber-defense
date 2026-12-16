@@ -11,6 +11,9 @@ vive en app/servicios y app/repositorios.
 import os
 import logging
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
+
+INICIO_SERVIDOR = datetime.now(timezone.utc)
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -96,6 +99,37 @@ def crear_aplicacion() -> FastAPI:
     aplicacion.include_router(router_modelos.enrutador)
     aplicacion.include_router(router_analizador.enrutador)
     aplicacion.include_router(router_ia.enrutador)
+
+    @aplicacion.get("/api/salud")
+    async def salud():
+        """Indicador de disponibilidad del backend (Sección 5.6, SLA de
+        disponibilidad). No depende del frontend ni de una sesión iniciada:
+        si el dashboard deja de responder, este endpoint sigue disponible
+        y permite comprobar, desde afuera, que el motor de detección y la
+        base de datos siguen funcionando."""
+        from app.motor.base_datos import contar_capturas
+        from app.motor.captura_red import obtener_gestor_captura
+        ahora = datetime.now(timezone.utc)
+        activo_desde_segundos = (ahora - INICIO_SERVIDOR).total_seconds()
+        try:
+            capturas = contar_capturas()
+            bd_disponible = True
+        except Exception:
+            capturas = None
+            bd_disponible = False
+        try:
+            monitoreo_activo = obtener_gestor_captura().activa
+        except Exception:
+            monitoreo_activo = False
+        return {
+            "estado": "operativo" if bd_disponible else "degradado",
+            "version": aplicacion.version,
+            "hora_servidor_utc": ahora.isoformat(timespec="seconds"),
+            "activo_desde_segundos": round(activo_desde_segundos, 1),
+            "base_de_datos_disponible": bd_disponible,
+            "monitoreo_de_red_activo": monitoreo_activo,
+            "capturas_totales": capturas,
+        }
 
     return aplicacion
 

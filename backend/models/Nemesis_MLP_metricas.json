@@ -1,8 +1,8 @@
 {
   "modelo": "Nemesis_MLP",
-  "recall": 0.9999,
-  "precision": 0.9994,
-  "f1_score": 0.9996,
+  "recall": 1.0,
+  "precision": 1.0,
+  "f1_score": 1.0,
   "reporte": {
     "DoS": {
       "precision": 1.0,
@@ -12,8 +12,8 @@
     },
     "NORMAL": {
       "precision": 1.0,
-      "recall": 0.9995309568480301,
-      "f1-score": 0.9997654234107436,
+      "recall": 1.0,
+      "f1-score": 1.0,
       "support": 2132.0
     },
     "Probe": {
@@ -23,9 +23,9 @@
       "support": 480.0
     },
     "R2L": {
-      "precision": 0.9968847352024922,
+      "precision": 1.0,
       "recall": 1.0,
-      "f1-score": 0.9984399375975039,
+      "f1-score": 1.0,
       "support": 320.0
     },
     "U2R": {
@@ -34,17 +34,17 @@
       "f1-score": 1.0,
       "support": 160.0
     },
-    "accuracy": 0.99975,
+    "accuracy": 1.0,
     "macro avg": {
-      "precision": 0.9993769470404985,
-      "recall": 0.999906191369606,
-      "f1-score": 0.9996410722016495,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
       "support": 4000.0
     },
     "weighted avg": {
-      "precision": 0.9997507788161993,
-      "recall": 0.99975,
-      "f1-score": 0.9997501656857266,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
       "support": 4000.0
     }
   },
@@ -58,9 +58,9 @@
     ],
     [
       0,
-      2131,
+      2132,
       0,
-      1,
+      0,
       0
     ],
     [

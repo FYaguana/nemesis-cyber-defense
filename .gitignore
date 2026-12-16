@@ -21,3 +21,11 @@ venv/
 node_modules/
 .DS_Store
 backend/data/config_ia.json
+
+# Entorno virtual
+backend/Lib/
+backend/Include/
+backend/pyvenv.cfg
+backend/scripts/python*.exe
+data/
+backend/ataque_dos_real.py

@@ -258,7 +258,7 @@ class GestorCapturaReal:
             with self.lock:
                 self.resultados.append(resultado)
                 # Cap de memoria: conserva solo los últimos 500 resultados
-                if len(self.resultados) > 500:
+                if len(self.resultados) > 5000:
                     self.resultados = self.resultados[-500:]
                 self.progreso["flujos_procesados"] += 1
         except Exception as e:

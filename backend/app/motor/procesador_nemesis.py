@@ -30,7 +30,7 @@ TIEMPO_RESPUESTA_OBJETIVO = {
 
 # Ventana de confirmación (Sección 3.3.2)
 VENTANA_CONFIRMACION = 3  # N predicciones consecutivas
-COOLDOWN_SEGUNDOS    = 60 * 15  # 15 minutos
+COOLDOWN_SEGUNDOS    = 20  # 15 minutos
 
 
 class ProcesadorNemesis:

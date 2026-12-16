@@ -10,7 +10,9 @@ import pytest
 from app.main import app
 from tests.conftest import crear_usuario_activo, iniciar_sesion_http
 
-PUBLICAS = "/api/auth/"   # login, activación y recuperación: ocurren ANTES de tener sesión
+PUBLICAS = ("/api/auth/", "/api/salud")  # login/activación (antes de sesión) y el indicador de
+# disponibilidad del SLA (Sección 5.6): debe responder incluso sin sesión, para poder
+# monitorearlo desde afuera si el dashboard deja de funcionar.
 
 # Privilegios operativos del Analista SOC (Sección 3.8): dashboard, monitoreo de red y confirmación
 # de detecciones. Sin acceso a las pantallas de configuración administrativa.
@@ -19,6 +21,7 @@ ANALISTA_PUEDE = {
     ("GET", "/api/alertas/capturas/estadisticas"),
     ("GET", "/api/alertas/capturas/validacion"),
     ("GET", "/api/alertas/capturas/validacion/csv"),
+    ("GET", "/api/alertas/reporte/csv"),
     ("POST", "/api/alertas/capturas/{captura_id}/etiquetar"),
     ("POST", "/api/analizador/{tipo_trafico}"),
     ("POST", "/api/ia/recomendaciones"),

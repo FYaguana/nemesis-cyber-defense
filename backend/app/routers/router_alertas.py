@@ -8,6 +8,7 @@ from fastapi import APIRouter, Request, Depends, HTTPException, Response
 from app.nucleo.seguridad import requiere_sesion_autenticada, SesionUsuario
 from app.motor.base_datos import (
     obtener_alertas_recientes, etiquetar_captura, contar_capturas, obtener_resumen_validacion,
+    obtener_detalle_capturas,
 )
 
 CLASES_VALIDAS = ("NORMAL", "DoS", "Probe", "R2L", "U2R")
@@ -56,3 +57,20 @@ async def validacion_trafico_real_csv():
         lineas.append(f"{punto['minuto']},{punto['total']},{punto['no_normal']}")
     return Response("\n".join(lineas) + "\n", media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="validacion_trafico_real.csv"'})
+
+
+@enrutador.get("/reporte/csv")
+async def reporte_detecciones_csv(horas: float = 0, solo_anomalas: bool = False):
+    """Reporte en CSV con el detalle de cada conexión real capturada: IP de
+    origen y destino, puerto, dispositivo y clasificación. Es el reporte que
+    un analista descarga desde el Centro de Alertas para revisar y bloquear
+    direcciones en el firewall u otras consolas."""
+    detalle = obtener_detalle_capturas(horas=horas, solo_anomalas=solo_anomalas)
+    columnas = ["fecha_hora", "clase_detectada", "confianza_pct", "ip_origen", "ip_destino",
+                "puerto_destino", "protocolo", "servicio", "dispositivo_origen", "origen_captura",
+                "confirmado_por_analista", "confirmado_cuando", "confirmado_quien"]
+    lineas = [",".join(columnas)]
+    for fila in detalle:
+        lineas.append(",".join(str(fila.get(c, "")).replace(",", ";") for c in columnas))
+    return Response("\n".join(lineas) + "\n", media_type="text/csv",
+                     headers={"Content-Disposition": 'attachment; filename="reporte_detecciones.csv"'})

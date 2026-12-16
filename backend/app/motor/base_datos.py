@@ -9,7 +9,7 @@ import sqlite3
 import json
 import os
 import logging
-from datetime import datetime
+from datetime import datetime, timedelta
 
 logger = logging.getLogger(__name__)
 
@@ -480,6 +480,52 @@ def obtener_capturas_etiquetadas(incluir_aproximadas: bool = False) -> list:
             resultado.append(features)
         except Exception:
             continue
+    return resultado
+
+
+def obtener_detalle_capturas(horas: float = 0, solo_anomalas: bool = False) -> list:
+    """Detalle de cada conexión real capturada, con su IP de origen y destino,
+    puerto, dispositivo y clasificación (Sección 4.2, etapa 1 del aprendizaje
+    activo). Es la base del reporte que un analista usa para bloquear
+    direcciones en el firewall u otras consolas tras una detección."""
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("""
+        SELECT timestamp, prediccion_clase, prediccion_confianza, flujo_json,
+               dispositivo, origen, etiqueta_humana, etiquetado_en, etiquetado_por
+        FROM capturas_reales ORDER BY id DESC
+    """)
+    filas = cursor.fetchall()
+    conn.close()
+
+    desde = datetime.now() - timedelta(hours=horas) if horas > 0 else None
+    resultado = []
+    for ts, clase, confianza, flujo_json, disp, origen, etq, etq_en, etq_por in filas:
+        try:
+            cuando = datetime.fromisoformat(ts)
+        except ValueError:
+            continue
+        if desde and cuando < desde:
+            continue
+        clase = clase or "NORMAL"
+        if solo_anomalas and clase == "NORMAL":
+            continue
+        flujo = json.loads(flujo_json) if flujo_json else {}
+        resultado.append({
+            "fecha_hora": cuando.isoformat(timespec="seconds"),
+            "clase_detectada": clase,
+            "confianza_pct": round(confianza or 0, 2),
+            "ip_origen": flujo.get("src_ip", ""),
+            "ip_destino": flujo.get("dst_ip", ""),
+            "puerto_destino": flujo.get("dst_port", ""),
+            "protocolo": flujo.get("protocol_type", ""),
+            "servicio": flujo.get("service", ""),
+            "dispositivo_origen": disp or "",
+            "origen_captura": origen or "scapy",
+            "confirmado_por_analista": etq or "",
+            "confirmado_cuando": etq_en or "",
+            "confirmado_quien": etq_por or "",
+        })
     return resultado
 
 
